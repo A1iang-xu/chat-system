@@ -1,0 +1,124 @@
+@model IEnumerable<ChatSystem.Core.Models.Message>
+@{
+    var group = (ChatSystem.Core.Models.ChatGroup)ViewBag.Group!;
+    var userDict = (Dictionary<int, string>)ViewBag.UserDict!;
+    ViewData["Title"] = $"{group.GroupName} - 群聊";
+    int currentUserId = ViewBag.CurrentUserId;
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">👥 <span class="fw-bold">@group.GroupName</span></h5>
+            <a asp-controller="Group" asp-action="Index" class="btn btn-sm btn-light">返回群列表</a>
+        </div>
+        
+        <div class="card-body" id="chatBox" style="height: 500px; overflow-y: auto; background-color: #f5f6fa;">
+            @foreach (var msg in Model)
+            {
+                bool isMe = msg.SenderId == currentUserId;
+                string senderName = userDict.ContainsKey(msg.SenderId) ? userDict[msg.SenderId] : "未知用户";
+                
+                <div class="d-flex mb-3 @(isMe ? "justify-content-end" : "justify-content-start")">
+                    <div class="d-flex flex-column @(isMe ? "align-items-end" : "align-items-start")" style="max-width: 75%;">
+                        <small class="text-muted mb-1" style="font-size: 0.8rem; font-weight: bold;">@senderName</small>
+                        <div class="p-2 rounded shadow-sm @(isMe ? "bg-success text-white" : "bg-white border")" style="word-break: break-word;">
+                            @if (msg.Type == ChatSystem.Core.Enums.MessageType.File)
+                            {
+                                bool isImage = msg.Content.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase) || 
+                                               msg.Content.EndsWith(".jpg", System.StringComparison.OrdinalIgnoreCase);
+                                if (isImage) { <img src="@msg.Content" style="max-width: 250px; border-radius: 5px;" alt="图片" /> }
+                                else { <a href="@msg.Content" target="_blank" class="@(isMe ? "text-white" : "text-primary") text-decoration-underline fw-bold">📄 点击查看文件</a> }
+                            }
+                            else { @msg.Content }
+                        </div>
+                        <small class="text-muted mt-1" style="font-size: 0.75rem;">@msg.SendTime.ToString("MM-dd HH:mm")</small>
+                    </div>
+                </div>
+            }
+        </div>
+        
+        <div class="card-footer bg-white p-3">
+            <div class="input-group">
+                <input type="file" id="fileInput" style="display: none;" />
+                <button class="btn btn-outline-secondary" id="attachButton" type="button">📎</button>
+                <input type="text" id="messageInput" class="form-control form-control-lg" placeholder="在群里说点什么..." onkeypress="handleKeyPress(event)">
+                <input type="hidden" id="groupId" value="@group.Id" />
+                <button class="btn btn-dark px-4" id="sendButton" type="button">发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        const currentUserId = @currentUserId;
+        const groupId = document.getElementById("groupId").value;
+        const chatBox = document.getElementById("chatBox");
+        const sendButton = document.getElementById("sendButton");
+        const messageInput = document.getElementById("messageInput");
+
+        function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
+        scrollToBottom();
+
+        const connection = new signalR.HubConnectionBuilder().withUrl("/chathub").build();
+        sendButton.disabled = true;
+
+        // 监听群消息广播
+        connection.on("ReceiveGroupMessage", function (senderId, senderName, content, sendTime, messageType) {
+            const isMe = senderId == currentUserId;
+            let displayContent = content;
+            if (messageType === 1) {
+                const isImage = /\.(jpeg|jpg|gif|png)$/i.test(content);
+                if (isImage) displayContent = `<img src="${content}" style="max-width: 250px; border-radius: 5px;" alt="图片" />`;
+                else displayContent = `<a href="${content}" target="_blank" class="${isMe ? "text-white" : "text-primary"} text-decoration-underline fw-bold">📄 点击查看文件</a>`;
+            }
+
+            const wrapper = document.createElement("div");
+            wrapper.className = `d-flex mb-3 ${isMe ? "justify-content-end" : "justify-content-start"}`;
+            wrapper.innerHTML = `
+                <div class="d-flex flex-column ${isMe ? "align-items-end" : "align-items-start"}" style="max-width: 75%;">
+                    <small class="text-muted mb-1" style="font-size: 0.8rem; font-weight: bold;">${senderName}</small>
+                    <div class="p-2 rounded shadow-sm ${isMe ? "bg-success text-white" : "bg-white border"}" style="word-break: break-word;">
+                        ${displayContent}
+                    </div>
+                    <small class="text-muted mt-1" style="font-size: 0.75rem;">${sendTime}</small>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            scrollToBottom();
+        });
+
+        connection.start().then(function () {
+            sendButton.disabled = false;
+            // 连接成功后，务必调用后端的 JoinGroup 加入该群组广播通道！
+            connection.invoke("JoinGroup", groupId).catch(err => console.error(err.toString()));
+        });
+
+        function sendMessage() {
+            const content = messageInput.value.trim();
+            if (!content) return;
+            connection.invoke("SendGroupMessage", groupId, content, 0).catch(err => alert("发送失败"));
+            messageInput.value = ""; messageInput.focus();
+        }
+        sendButton.addEventListener("click", sendMessage);
+        function handleKeyPress(e) { if (e.key === "Enter") sendMessage(); }
+
+        // 文件上传逻辑 (与单聊共用Controller的UploadFile接口)
+        document.getElementById("attachButton").addEventListener("click", () => document.getElementById("fileInput").click());
+        document.getElementById("fileInput").addEventListener("change", async function () {
+            const file = this.files[0]; if (!file) return;
+            const formData = new FormData(); formData.append("file", file);
+            sendButton.disabled = true; document.getElementById("attachButton").disabled = true;
+            try {
+                const response = await fetch('/Chat/UploadFile', { method: 'POST', body: formData });
+                if (response.ok) {
+                    const data = await response.json();
+                    await connection.invoke("SendGroupMessage", groupId, data.url, 1);
+                } else alert("上传失败");
+            } catch (error) { alert("网络错误"); } 
+            finally { sendButton.disabled = false; document.getElementById("attachButton").disabled = false; this.value = ""; }
+        });
+    </script>
+}

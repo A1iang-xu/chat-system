@@ -1,0 +1,63 @@
+@model IEnumerable<ChatSystem.Core.Models.User>
+
+@{
+    ViewData["Title"] = "用户注册审核";
+}
+
+<div class="container mt-4">
+    <h2>用户注册审核</h2>
+    <p class="text-muted">此处列出所有正在等待管理员批准的新用户注册申请。</p>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mt-3">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>用户ID</th>
+                        <th>用户名</th>
+                        <th>申请状态</th>
+                        <th class="text-end">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">目前没有待审核的用户申请。</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var user in Model)
+                        {
+                            <tr>
+                                <td class="align-middle">@user.Id</td>
+                                <td class="align-middle fw-bold">@user.Username</td>
+                                <td class="align-middle">
+                                    <span class="badge bg-warning text-dark">待审核</span>
+                                </td>
+                                <td class="text-end">
+                                    <form asp-controller="Admin" asp-action="Approve" asp-route-id="@user.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success">通过</button>
+                                    </form>
+                                    
+                                    <form asp-controller="Admin" asp-action="Reject" asp-route-id="@user.Id" method="post" class="d-inline" onsubmit="return confirm('确定要拒绝并删除该用户的注册申请吗？');">
+                                        <button type="submit" class="btn btn-sm btn-danger">拒绝</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,74 @@
+@model IEnumerable<ChatSystem.Core.Models.Friendship>
+
+@{
+    ViewData["Title"] = "我的好友";
+    int currentUserId = ViewBag.CurrentUserId;
+    int pendingCount = ViewBag.PendingCount ?? 0;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>我的好友列表</h2>
+        <div>
+            <a asp-controller="Friend" asp-action="PendingRequests" class="btn btn-outline-primary position-relative me-2">
+                新朋友申请
+                @if (pendingCount > 0)
+                {
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                        @pendingCount
+                        <span class="visually-hidden">未读申请</span>
+                    </span>
+                }
+            </a>
+            <a asp-controller="Friend" asp-action="Search" class="btn btn-primary">添加新好友</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <ul class="list-group list-group-flush">
+            @if (!Model.Any())
+            {
+                <li class="list-group-item text-center text-muted py-5">
+                    <p class="mb-0 fs-5">您还没有添加任何好友</p>
+                    <small>快去搜索添加吧！</small>
+                </li>
+            }
+            else
+            {
+                foreach (var relation in Model)
+                {
+                    // 判断这条关系记录中，哪一个是当前用户，哪一个是好友
+                    var friend = relation.UserAId == currentUserId ? relation.UserB : relation.UserA;
+                    
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="fw-bold fs-5">@friend.Username</span>
+                        
+                        <div>
+                            <a asp-controller="Chat" asp-action="PrivateChat" asp-route-targetId="@friend.Id" class="btn btn-sm btn-success me-2">发送消息</a>
+                            
+                            <form asp-controller="Friend" asp-action="RemoveFriend" method="post" class="d-inline" onsubmit="return confirm('确定要删除好友 [@friend.Username] 吗？双方将解除好友关系。');">
+                                <input type="hidden" name="friendId" value="@friend.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+</div>

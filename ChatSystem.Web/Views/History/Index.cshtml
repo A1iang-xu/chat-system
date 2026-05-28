@@ -1,0 +1,108 @@
+@model IEnumerable<ChatSystem.Core.Models.Message>
+
+@{
+    ViewData["Title"] = "历史聊天记录";
+    var userDict = (Dictionary<int, string>)ViewBag.UserDict!;
+    var groupDict = (Dictionary<int, string>)ViewBag.GroupDict!;
+    int currentUserId = ViewBag.CurrentUserId;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>聊天历史记录</h2>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4 border-0 bg-light">
+        <div class="card-body">
+            <form asp-controller="History" asp-action="Index" method="get" class="d-flex">
+                <input type="text" name="keyword" class="form-control me-2" placeholder="输入要搜索的聊天内容关键字..." value="@ViewBag.Keyword" />
+                <button type="submit" class="btn btn-primary px-4">搜索</button>
+                <a asp-action="Index" class="btn btn-outline-secondary ms-2">重置</a>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <div class="text-center text-muted py-5">
+                    <p class="mb-0 fs-5">暂无任何历史记录</p>
+                </div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var msg in Model)
+                    {
+                        string senderName = userDict.ContainsKey(msg.SenderId) ? userDict[msg.SenderId] : "未知用户";
+                        bool isMe = msg.SenderId == currentUserId;
+                        
+                        <li class="list-group-item p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="mb-1">
+                                        <span class="fw-bold @(isMe ? "text-success" : "text-primary")">@(isMe ? "我" : senderName)</span>
+                                        <span class="text-muted mx-1">发送至</span>
+                                        @if (msg.GroupId.HasValue && groupDict.ContainsKey(msg.GroupId.Value))
+                                        {
+                                            <span class="badge bg-dark">群组: @groupDict[msg.GroupId.Value]</span>
+                                        }
+                                        else if (msg.ReceiverId.HasValue && userDict.ContainsKey(msg.ReceiverId.Value))
+                                        {
+                                            <span class="badge bg-secondary">单聊: @(msg.ReceiverId.Value == currentUserId ? "我" : userDict[msg.ReceiverId.Value])</span>
+                                        }
+                                        <small class="text-muted ms-3">@msg.SendTime.ToString("yyyy-MM-dd HH:mm:ss")</small>
+                                    </div>
+                                    
+                                    <div class="mt-2 text-dark bg-light p-2 rounded d-inline-block">
+                                        @if (msg.Type == ChatSystem.Core.Enums.MessageType.File)
+                                        {
+                                            bool isImage = msg.Content.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || 
+                                                           msg.Content.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase);
+                                            if (isImage)
+                                            {
+                                                <img src="@msg.Content" style="max-height: 100px; border-radius: 5px;" alt="图片" />
+                                            }
+                                            else
+                                            {
+                                                <a href="@msg.Content" target="_blank" class="text-primary text-decoration-underline fw-bold">📄 点击下载文件</a>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            @msg.Content
+                                        }
+                                    </div>
+                                </div>
+
+                                @if (isMe || msg.ReceiverId == currentUserId)
+                                {
+                                    <form asp-action="Delete" method="post" onsubmit="return confirm('确定要永久删除这条聊天记录吗？');">
+                                        <input type="hidden" name="id" value="@msg.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                    </form>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

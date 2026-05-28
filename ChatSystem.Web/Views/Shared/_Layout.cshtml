@@ -1,0 +1,66 @@
+﻿<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - 网上沟通交流系统</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">网上沟通交流系统</a>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">首页</a>
+                        </li>
+                        
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item"><a class="nav-link text-primary fw-bold" asp-controller="Admin" asp-action="Index">注册审核</a></li>
+                                <li class="nav-item"><a class="nav-link text-primary fw-bold" asp-controller="Admin" asp-action="UserManagement">账号管理</a></li>
+                                <li class="nav-item"><a class="nav-link text-danger fw-bold" asp-controller="Admin" asp-action="GlobalHistory">全站消息审查</a></li>
+                            }
+                            else
+                            {
+                                <li class="nav-item"><a class="nav-link text-dark" asp-controller="Friend" asp-action="Index">好友管理</a></li>
+                                <li class="nav-item"><a class="nav-link text-dark" asp-controller="Group" asp-action="Index">群组管理</a></li>
+                                <li class="nav-item"><a class="nav-link text-dark" asp-controller="History" asp-action="Index">聊天历史</a></li>
+                            }
+                        }
+                    </ul>
+                    
+                    <ul class="navbar-nav">
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item d-flex align-items-center me-3">
+                                <span class="text-success fw-bold">欢迎, @User.Identity.Name!</span>
+                                @if(User.IsInRole("Admin")) { <span class="badge bg-danger ms-2">系统管理员</span> }
+                            </li>
+                            <li class="nav-item d-flex align-items-center">
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0 p-0">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">登出</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-controller="Account" asp-action="Login">登录</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-controller="Account" asp-action="Register">注册</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    
+    <div class="container"><main role="main" class="pb-3">@RenderBody()</main></div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

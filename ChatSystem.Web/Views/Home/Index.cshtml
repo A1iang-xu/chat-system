@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "首页";
+}
+
+<div class="text-center mt-5">
+    <h1 class="display-4 text-primary fw-bold">网上沟通交流系统</h1>
+    <p class="lead text-muted mt-3">支持 Web 端与桌面端的多平台实时在线交流</p>
+    <hr class="my-4" style="max-width:400px;margin:2rem auto;">
+
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="mt-4">
+                <p class="text-secondary fs-5">您已以 <span class="badge bg-danger">管理员</span> 身份登录</p>
+                <div class="d-flex justify-content-center gap-3 mt-3">
+                    <a class="btn btn-primary px-4" asp-controller="Admin" asp-action="Index">注册审核</a>
+                    <a class="btn btn-outline-primary px-4" asp-controller="Admin" asp-action="UserManagement">账号管理</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mt-4">
+                <p class="text-secondary fs-5">欢迎回来，<strong>@User.Identity.Name</strong>！</p>
+                <div class="d-flex justify-content-center gap-3 mt-3">
+                    <a class="btn btn-primary px-4" asp-controller="Friend" asp-action="Index">好友管理</a>
+                    <a class="btn btn-success px-4" asp-controller="Friend" asp-action="Index">开始聊天</a>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="mt-4">
+            <p class="text-secondary fs-5">请登录或注册以开始使用</p>
+            <div class="d-flex justify-content-center gap-3 mt-3">
+                <a class="btn btn-primary btn-lg px-5" asp-controller="Account" asp-action="Login">登 录</a>
+                <a class="btn btn-outline-success btn-lg px-5" asp-controller="Account" asp-action="Register">注 册</a>
+            </div>
+        </div>
+    }
+</div>

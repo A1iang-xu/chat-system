@@ -1,0 +1,51 @@
+@model ChatSystem.Web.Models.Group.CreateGroupViewModel
+@{ 
+    ViewData["Title"] = "创建群组"; 
+    var friends = ViewBag.Friends as List<ChatSystem.Core.Models.User>;
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">发起新的群聊</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        <div class="mb-4">
+                            <label asp-for="GroupName" class="form-label fw-bold"></label>
+                            <input asp-for="GroupName" class="form-control form-control-lg" placeholder="给群起个响亮的名字吧" />
+                            <span asp-validation-for="GroupName" class="text-danger"></span>
+                        </div>
+
+                        <h6 class="fw-bold mb-3">邀请好友加入群聊</h6>
+                        <div class="border rounded p-3 mb-4" style="max-height: 250px; overflow-y: auto;">
+                            @if (friends == null || !friends.Any())
+                            {
+                                <p class="text-muted mb-0">您还没有添加好友，无法拉人入群。</p>
+                            }
+                            else
+                            {
+                                @foreach (var friend in friends)
+                                {
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="SelectedFriendIds" value="@friend.Id" id="friend_@friend.Id">
+                                        <label class="form-check-label" for="friend_@friend.Id">
+                                            @friend.Username <span class="text-muted small">(ID: @friend.Id)</span>
+                                        </label>
+                                    </div>
+                                }
+                            }
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">确认创建</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">取消返回</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

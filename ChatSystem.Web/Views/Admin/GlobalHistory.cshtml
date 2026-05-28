@@ -1,0 +1,60 @@
+@model IEnumerable<ChatSystem.Core.Models.Message>
+@{ 
+    ViewData["Title"] = "全局交流监控"; 
+    var userDict = (Dictionary<int, string>)ViewBag.UserDict!;
+    var groupDict = (Dictionary<int, string>)ViewBag.GroupDict!;
+}
+
+<div class="container mt-4">
+    <h2>全局交流信息管理</h2>
+    <p class="text-muted">最高权限审查全站消息，支持内容检索与违规删除。</p>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4 border-0 bg-light">
+        <div class="card-body">
+            <form asp-action="GlobalHistory" method="get" class="d-flex">
+                <input type="text" name="keyword" class="form-control me-2" placeholder="输入关键字审查违规信息..." value="@ViewBag.Keyword" />
+                <button type="submit" class="btn btn-primary px-4">全站检索</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <ul class="list-group list-group-flush">
+            @foreach (var msg in Model)
+            {
+                string senderName = userDict.ContainsKey(msg.SenderId) ? userDict[msg.SenderId] : "未知";
+                <li class="list-group-item p-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="mb-1">
+                                <span class="fw-bold text-danger">发送方: @senderName</span>
+                                <span class="text-muted mx-1">-></span>
+                                @if (msg.GroupId.HasValue && groupDict.ContainsKey(msg.GroupId.Value))
+                                { <span class="badge bg-dark">群组: @groupDict[msg.GroupId.Value]</span> }
+                                else if (msg.ReceiverId.HasValue && userDict.ContainsKey(msg.ReceiverId.Value))
+                                { <span class="badge bg-secondary">私聊: @userDict[msg.ReceiverId.Value]</span> }
+                                <small class="text-muted ms-3">@msg.SendTime.ToString("yyyy-MM-dd HH:mm:ss")</small>
+                            </div>
+                            <div class="mt-2 text-dark border p-2 rounded d-inline-block bg-white">
+                                @if (msg.Type == ChatSystem.Core.Enums.MessageType.File) { <span class="text-primary">[文件/图片载荷]</span> }
+                                else { @msg.Content }
+                            </div>
+                        </div>
+                        <form asp-action="DeleteMessage" method="post" onsubmit="return confirm('确定要强制删除该条违规记录吗？');">
+                            <input type="hidden" name="id" value="@msg.Id" />
+                            <button type="submit" class="btn btn-sm btn-danger">强制删除</button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+</div>

@@ -1,0 +1,50 @@
+@model IEnumerable<ChatSystem.Core.Models.User>
+@{ ViewData["Title"] = "账号管理"; }
+
+<div class="container mt-4">
+    <h2>平台账号管理</h2>
+    <p class="text-muted">管理全站的一般用户，执行封号或解禁操作。</p>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mt-3 border-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>用户ID</th>
+                    <th>用户名</th>
+                    <th>当前状态</th>
+                    <th class="text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td class="align-middle">@user.Id</td>
+                        <td class="align-middle fw-bold">@user.Username</td>
+                        <td class="align-middle">
+                            @if (user.Status == ChatSystem.Core.Enums.UserStatus.Normal) { <span class="badge bg-success">正常</span> }
+                            else { <span class="badge bg-danger">已封禁</span> }
+                        </td>
+                        <td class="text-end">
+                            <form asp-action="ToggleBanStatus" method="post" class="d-inline" onsubmit="return confirm('确定要改变该用户的封禁状态吗？');">
+                                <input type="hidden" name="id" value="@user.Id" />
+                                @if (user.Status == ChatSystem.Core.Enums.UserStatus.Normal)
+                                { <button type="submit" class="btn btn-sm btn-danger">禁止 (封号)</button> }
+                                else
+                                { <button type="submit" class="btn btn-sm btn-success">解禁账号</button> }
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
